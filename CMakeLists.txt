@@ -24,7 +24,7 @@ else()
 endif()
 
 if(MSVC)
-  add_compile_options(/W4 /utf-8 /permissive-)
+  add_compile_options(/W4 /utf-8 /permissive- /bigobj)
 else()
   add_compile_options(-Wall -Wextra)
 endif()
