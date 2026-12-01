@@ -7,10 +7,12 @@
 #   sudo ./deploy/install-relay.sh relay.meinedomain.de meine@email.de [port]
 #
 # Was das Skript macht:
-#   1. Pakete installieren (Compiler, Boost, OpenSSL, certbot, ufw)
+#   1. Pakete installieren (Compiler, Boost, OpenSSL, certbot, ggf. ufw)
+#      Läuft auf x86_64 und ARM64 (z. B. Oracle Cloud Always Free, Ampere A1).
 #   2. Relay bauen und nach /opt/arcconnect installieren
 #   3. Systembenutzer "arcrelay" anlegen (ohne Anmeldung)
 #   4. Firewall: nur SSH, 80 (Zertifikat) und der Relay-Port
+#      (ufw, bzw. auf Oracle-Cloud-Images die vorhandenen iptables-Regeln)
 #   5. Let's-Encrypt-Zertifikat holen, automatische Erneuerung einrichten
 #   6. systemd-Dienst "arc-relay" einrichten und starten
 #
@@ -50,7 +52,21 @@ step() { echo; echo "==> $*"; }
 step "Pakete installieren"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -y -q build-essential cmake libboost-dev libssl-dev certbot ufw dnsutils
+apt-get install -y -q build-essential cmake libboost-dev libssl-dev certbot dnsutils
+
+# Oracle-Cloud-Images bringen eigene iptables-Regeln mit (netfilter-persistent),
+# die alles außer SSH ablehnen. Dort KEIN ufw installieren: das würde
+# iptables-persistent entfernen und Oracles Pflichtregeln für den Metadaten-
+# dienst durcheinanderbringen. Stattdessen werden die Ports dort direkt
+# freigegeben.
+ORACLE_IPTABLES=0
+if [[ -f /etc/iptables/rules.v4 ]] && grep -q -- '-j REJECT' /etc/iptables/rules.v4 \
+   && dpkg -s netfilter-persistent &>/dev/null; then
+    ORACLE_IPTABLES=1
+    echo "Vorkonfiguriertes iptables gefunden (z. B. Oracle Cloud): ufw wird nicht verwendet."
+else
+    apt-get install -y -q ufw
+fi
 
 # --- 2. DNS prüfen ----------------------------------------------------------------
 step "DNS-Eintrag für $DOMAIN prüfen"
@@ -63,7 +79,7 @@ if [[ -z "$DNS_IP" ]]; then
 fi
 if ! grep -qw "$DNS_IP" <<<"$SERVER_IPS"; then
     echo "WARNUNG: $DOMAIN zeigt auf $DNS_IP, dieser Server hat aber: $SERVER_IPS"
-    echo "Bei manchen Anbietern ist das normal (NAT). Wenn das Zertifikat gleich"
+    echo "Bei Oracle Cloud und anderen Anbietern mit NAT ist das normal. Wenn das Zertifikat gleich"
     echo "fehlschlägt, stimmt der DNS-Eintrag nicht."
 fi
 
@@ -85,11 +101,30 @@ echo "ARC_DOMAIN=$DOMAIN" >> "$CONF/relay.env"
 
 # --- 5. Firewall --------------------------------------------------------------------
 step "Firewall einrichten"
-ufw allow OpenSSH >/dev/null
-ufw allow 80/tcp comment 'Lets Encrypt' >/dev/null
-ufw allow "$PORT/tcp" comment 'arcConnect Relay' >/dev/null
-ufw --force enable
-ufw status
+if [[ $ORACLE_IPTABLES == 1 ]]; then
+    for p in 80 "$PORT"; do
+        # vor der REJECT-Regel einfügen, nur wenn noch nicht vorhanden
+        if ! iptables -C INPUT -p tcp -m state --state NEW --dport "$p" -j ACCEPT 2>/dev/null; then
+            REJECT_LINE="$(iptables -L INPUT --line-numbers -n | awk '$2=="REJECT"{print $1; exit}')"
+            if [[ -n "$REJECT_LINE" ]]; then
+                iptables -I INPUT "$REJECT_LINE" -p tcp -m state --state NEW --dport "$p" -j ACCEPT
+            else
+                iptables -A INPUT -p tcp -m state --state NEW --dport "$p" -j ACCEPT
+            fi
+        fi
+    done
+    netfilter-persistent save
+    iptables -L INPUT -n --line-numbers
+    echo
+    echo "HINWEIS Oracle Cloud: Die Ports 80 und $PORT muessen ZUSAETZLICH in der"
+    echo "Security List des VCN freigegeben sein (siehe deploy/README.md)."
+else
+    ufw allow OpenSSH >/dev/null
+    ufw allow 80/tcp comment 'Lets Encrypt' >/dev/null
+    ufw allow "$PORT/tcp" comment 'arcConnect Relay' >/dev/null
+    ufw --force enable
+    ufw status
+fi
 
 # --- 6. Zertifikat ------------------------------------------------------------------
 step "Let's-Encrypt-Zertifikat holen"
