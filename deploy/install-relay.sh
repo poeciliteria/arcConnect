@@ -85,11 +85,23 @@ fi
 
 # --- 3. Relay bauen -----------------------------------------------------------------
 step "Relay bauen"
+# Kleine Instanzen (z. B. Oracle E2.1.Micro mit 1 GB RAM) brauchen zum
+# Kompilieren etwas Auslagerungsspeicher.
+MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+if (( MEM_MB < 1800 )) && ! swapon --show | grep -q .; then
+    echo "Wenig Arbeitsspeicher (${MEM_MB} MB): lege 2 GB Auslagerungsdatei /swapfile an."
+    fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048
+    chmod 600 /swapfile
+    mkswap /swapfile >/dev/null
+    swapon /swapfile
+    grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+JOBS=$(( MEM_MB < 1800 ? 1 : $(nproc) ))
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT
 cmake -S "$REPO_DIR" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DARC_BUILD_CLIENTS=OFF \
       -DCMAKE_INSTALL_PREFIX="$PREFIX"
-cmake --build "$BUILD_DIR" -j"$(nproc)"
+cmake --build "$BUILD_DIR" -j"$JOBS"
 cmake --install "$BUILD_DIR"
 
 # --- 4. Benutzer und Konfiguration ----------------------------------------------
