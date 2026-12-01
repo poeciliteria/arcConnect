@@ -1,0 +1,14 @@
+{
+  "name": "arcconnect",
+  "version": "0.1.0",
+  "description": "Einfache Fernwartung zwischen zwei Windows-PCs über ein Cloud-Relay",
+  "dependencies": [
+    "boost-asio",
+    "boost-beast",
+    "openssl",
+    {
+      "name": "libjpeg-turbo",
+      "platform": "windows"
+    }
+  ]
+}

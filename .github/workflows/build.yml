@@ -1,0 +1,42 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  relay-linux:
+    name: Relay (Linux) + End-to-End-Test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Abhängigkeiten
+        run: sudo apt-get update && sudo apt-get install -y libboost-dev libssl-dev
+      - name: Bauen
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DARC_BUILD_CLIENTS=OFF -DARC_BUILD_TESTS=ON
+          cmake --build build -j
+      - name: Test
+        run: |
+          cd build
+          ../tools/make-dev-cert.sh localhost
+          ./arc-relay --cert relay-cert.pem --key relay-key.pem --port 18443 &
+          sleep 1
+          timeout 60 ./arc-relay-test --relay localhost:18443 --ca relay-cert.pem
+
+  windows:
+    name: Host, Viewer, Relay (Windows)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen
+        shell: pwsh
+        run: |
+          $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
+          cmake --preset windows
+          cmake --build --preset windows-release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arcConnect-windows
+          path: build/windows/Release/*.exe
