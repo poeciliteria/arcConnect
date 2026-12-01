@@ -30,10 +30,18 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+      # Gleicher vcpkg-Stand wie die builtin-baseline in vcpkg.json
+      - name: vcpkg holen
+        shell: pwsh
+        run: |
+          $sha = (Get-Content vcpkg.json | ConvertFrom-Json).'builtin-baseline'
+          git clone https://github.com/microsoft/vcpkg "$env:RUNNER_TEMP\vcpkg"
+          git -C "$env:RUNNER_TEMP\vcpkg" checkout $sha
+          & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
       - name: Bauen
         shell: pwsh
         run: |
-          $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
+          $env:VCPKG_ROOT = "$env:RUNNER_TEMP\vcpkg"
           cmake --preset windows
           cmake --build --preset windows-release
       - uses: actions/upload-artifact@v4

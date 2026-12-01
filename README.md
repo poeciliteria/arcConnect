@@ -59,6 +59,13 @@ Nicht enthalten (siehe [Grenzen](#grenzen-des-prototyps)): Ende-zu-Ende-Verschl�
   ```
   Danach eine **neue** Konsole öffnen, damit `VCPKG_ROOT` gesetzt ist.
 
+  `vcpkg.json` legt die Paketversionen per `builtin-baseline` fest. Ihr vcpkg-Checkout muss diesen Commit enthalten (ggf. `git pull` im vcpkg-Ordner).
+
+  **Achtung:** Die „Developer PowerShell for VS“ setzt `VCPKG_ROOT` auf das mit Visual Studio gelieferte vcpkg. Setzen Sie die Variable daher **nach** dem Öffnen der Dev-Shell erneut:
+  ```powershell
+  $env:VCPKG_ROOT = "C:\vcpkg"   # Pfad zu Ihrem vcpkg
+  ```
+
 ### Host, Viewer und Relay für Windows
 
 In der „Developer PowerShell for VS 2022“ im Projektordner:
