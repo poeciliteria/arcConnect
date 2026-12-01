@@ -1,0 +1,38 @@
+# systemd-Dienst für das arcConnect-Relay.
+# Wird von install-relay.sh nach /etc/systemd/system/arc-relay.service kopiert.
+[Unit]
+Description=arcConnect Relay (Fernwartung)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=arcrelay
+Group=arcrelay
+EnvironmentFile=/etc/arcconnect/relay.env
+ExecStart=/opt/arcconnect/bin/arc-relay --cert /etc/arcconnect/fullchain.pem --key /etc/arcconnect/privkey.pem --port ${ARC_PORT}
+Restart=always
+RestartSec=3
+
+# Port 443 ohne root-Rechte öffnen dürfen
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+# Absicherung: der Dienst darf fast nichts außer lauschen
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

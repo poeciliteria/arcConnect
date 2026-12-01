@@ -38,11 +38,24 @@ jobs:
           git clone https://github.com/microsoft/vcpkg "$env:RUNNER_TEMP\vcpkg"
           git -C "$env:RUNNER_TEMP\vcpkg" checkout $sha
           & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+      # vcpkg lädt Werkzeuge (z. B. ninja) von GitHub-Releases. Dieser Download
+      # schlug im Runner schon mehrfach fehl (curl 618), daher Cache + Wiederholung.
+      - name: vcpkg-Downloads aus dem Cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg/downloads
+          key: vcpkg-downloads-${{ hashFiles('vcpkg.json') }}
       - name: Bauen
         shell: pwsh
         run: |
           $env:VCPKG_ROOT = "$env:RUNNER_TEMP\vcpkg"
-          cmake --preset windows
+          for ($i = 1; $i -le 3; $i++) {
+            cmake --preset windows
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($i -eq 3) { exit 1 }
+            Write-Host "Konfiguration fehlgeschlagen, neuer Versuch in 20 s ($i/3)"
+            Start-Sleep -Seconds 20
+          }
           cmake --build --preset windows-release
       - uses: actions/upload-artifact@v4
         with:
