@@ -8,6 +8,7 @@
     "openssl",
     {
       "name": "libjpeg-turbo",
+      "features": ["turbojpeg"],
       "platform": "windows"
     }
   ]
