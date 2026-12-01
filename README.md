@@ -92,6 +92,10 @@ Welcher Branch gebaut wird, steht in `C:\arc\arcConnect-dev\branch.txt`. Die Rel
 
 ### Relay auf einem Linux-Server
 
+**Für den echten Betrieb im Internet** (vServer, Let's Encrypt, systemd, Firewall, DNS bei dogado) gibt es eine eigene Anleitung mit Installationsskript: [`deploy/README.md`](deploy/README.md).
+
+Nur bauen:
+
 Am einfachsten mit den Systempaketen (Ubuntu/Debian):
 
 ```bash
