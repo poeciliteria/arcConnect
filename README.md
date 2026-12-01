@@ -78,6 +78,18 @@ cmake --build --preset windows-release
 Beim ersten Mal lädt und baut vcpkg Boost, OpenSSL und libjpeg-turbo (das dauert einige Minuten). Die fertigen Programme liegen in `build\windows\Release\`:
 `arc-host.exe`, `arc-viewer.exe`, `arc-relay.exe`. Sie sind statisch gelinkt und können einfach auf andere PCs kopiert werden.
 
+### Auf Dirks PC (bat-Dateien)
+
+Wie bei arcCore: `tools/windows/` enthält Kopien der Skripte.
+
+| Datei | Liegt auf dem PC in | Zweck |
+|-------|---------------------|-------|
+| `arcConnect-aktualisieren.bat` | `C:\Daten\Projekte\Software\arcConnect` | Holt den Stand aus `branch.txt`, baut und legt die Programme in `programm` daneben (`-MitTests` baut und startet zusätzlich den Relay-Test) |
+| `arcConnect.bat` | `C:\Daten\Projekte\Software\arcConnect` | Startmenü: Host, Viewer, lokaler Test oder nur Relay |
+| `bauen.ps1` | `C:\arc\arcConnect-dev` | Eigentliches Bauskript (Bauordner mit kurzem Pfad) |
+
+Welcher Branch gebaut wird, steht in `C:\arc\arcConnect-dev\branch.txt`. Die Relay-Adresse steht in `programm\relay.txt` (Standard `localhost:8443`). Für ein anderes Relay mit selbstsigniertem Zertifikat legen Sie dessen Zertifikat als `programm\relay-ca.pem` ab.
+
 ### Relay auf einem Linux-Server
 
 Am einfachsten mit den Systempaketen (Ubuntu/Debian):
@@ -189,7 +201,7 @@ relay/    Relay-Server
 host/     Bildschirmaufnahme (capture), Eingaben (input), Hauptprogramm
 viewer/   Win32-Viewer
 tests/    End-to-End-Test für das Relay
-tools/    Skript für Testzertifikate
+tools/    Skript für Testzertifikate, tools/windows: bat-Dateien und bauen.ps1
 ```
 
 ## Grenzen des Prototyps
